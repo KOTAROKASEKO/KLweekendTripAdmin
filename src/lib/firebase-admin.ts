@@ -26,10 +26,9 @@ function assertServiceAccountJson(
 }
 
 const CREDENTIALS_HELP =
-  "Add one of: (1) FIREBASE_SERVICE_ACCOUNT_JSON in .env.local with the full service account JSON on one line from Firebase Console → Project settings → Service accounts → Generate new private key, " +
-  "(2) FIREBASE_SERVICE_ACCOUNT_PATH pointing at that JSON file (e.g. ./serviceAccount.json outside git), " +
-  "(3) GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/key.json, or " +
-  "(4) run: gcloud auth application-default login";
+  "Set FIREBASE_SERVICE_ACCOUNT_JSON to the full service account JSON (one line) from Firebase Console → Project settings → Service accounts → Generate new private key. " +
+  "On Vercel: Project → Settings → Environment Variables → add FIREBASE_SERVICE_ACCOUNT_JSON for Production (and Preview if needed), then redeploy. " +
+  "Locally you may instead use FIREBASE_SERVICE_ACCOUNT_PATH, GOOGLE_APPLICATION_CREDENTIALS, or gcloud auth application-default login.";
 
 function initAdmin(): typeof admin {
   if (admin.apps.length > 0) {
@@ -74,8 +73,9 @@ function initAdmin(): typeof admin {
     return admin;
   }
 
-  admin.initializeApp();
-  return admin;
+  throw new Error(
+    `Firebase Admin is not configured (no project id / service account). ${CREDENTIALS_HELP}`,
+  );
 }
 
 export function getFirestore() {
@@ -85,7 +85,8 @@ export function getFirestore() {
 export function formatAdminCredentialError(message: string): string {
   if (
     message.includes("Could not load the default credentials") ||
-    message.includes("application default credentials")
+    message.includes("application default credentials") ||
+    message.includes("Unable to detect a Project Id")
   ) {
     return `Firebase Admin has no usable credentials. ${CREDENTIALS_HELP}`;
   }
